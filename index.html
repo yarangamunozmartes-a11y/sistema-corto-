@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema corto</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 p-4">
+    <div class="max-w-md mx-auto bg-white p-8 rounded-3xl shadow-2xl border border-gray-200 mt-10">
+        <h2 class="text-3xl font-extrabold mb-1 text-center text-indigo-800">Finca</h2>
+        <p class="text-gray-400 text-center text-sm mb-8 font-medium">Registro de aportes y salidas</p>
+        
+        <form id="registroForm" class="space-y-6">
+            <div>
+                <label class="block text-[10px] font-bold text-indigo-500 uppercase tracking-widest mb-1 ml-1">Tipo de Movimiento</label>
+                <select id="tipo" class="w-full p-3 bg-white border-2 border-indigo-100 rounded-2xl focus:border-indigo-500 outline-none transition-all font-semibold text-gray-700" onchange="cambiarInterfaz()">
+                    <option value="aporte">📥 Aporte (Depósito)</option>
+                    <option value="retiro">📤 Retiro (Salida)</option>
+                </select>
+            </div>
+
+            <div id="camposAporte" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1 ml-1">Nombre de quien envía</label>
+                    <input type="text" id="nombre" class="w-full p-4 bg-indigo-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-400 outline-none font-medium" placeholder="Escribe tu nombre">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1 ml-1">Monto de Envío</label>
+                    <input type="number" id="montoEnvio" class="w-full p-4 border-2 border-gray-100 rounded-2xl focus:border-indigo-400 outline-none font-medium" placeholder="S/ 0.00">
+                </div>
+            </div>
+
+            <div id="camposRetiro" class="hidden space-y-4">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1 ml-1">Nombre del solicitante</label>
+                    <input type="text" id="nombreRetiro" class="w-full p-4 bg-red-50 border-none rounded-2xl focus:ring-2 focus:ring-red-400 outline-none font-medium" placeholder="Tu nombre">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1 ml-1">Monto a Retirar</label>
+                    <input type="number" id="montoRetiro" class="w-full p-4 border-2 border-gray-100 rounded-2xl focus:border-red-400 outline-none font-medium" placeholder="S/ 0.00">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1 ml-1">¿Motivo?</label>
+                    <textarea id="motivo" rows="3" class="w-full p-4 border-2 border-gray-100 rounded-2xl focus:border-red-400 outline-none font-medium" placeholder="Motivo de la salida de dinero"></textarea>
+                </div>
+            </div>
+
+            <button type="button" onclick="enviarDatos()" id="btnEnviar" class="w-full bg-indigo-600 text-white p-4 rounded-2xl font-bold shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-all active:scale-95 text-lg">
+                Guardar Registro
+            </button>
+        </form>
+        
+        <div id="mensaje" class="mt-6 text-center text-sm font-bold p-4 rounded-2xl hidden"></div>
+    </div>
+
+    <script>
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzCGd7HChPiQOTsEwRo2oWxrHBOknJIZJiQSRMpww907vtvn-Ifr-sMzBupFcgcY81V/exec"; 
+
+        function cambiarInterfaz() {
+            const tipo = document.getElementById('tipo').value;
+            const aporteDiv = document.getElementById('camposAporte');
+            const retiroDiv = document.getElementById('camposRetiro');
+            const btn = document.getElementById('btnEnviar');
+
+            if (tipo === 'aporte') {
+                aporteDiv.classList.remove('hidden');
+                retiroDiv.classList.add('hidden');
+                btn.className = btn.className.replace('bg-red-600', 'bg-indigo-600').replace('shadow-red-200', 'shadow-indigo-200');
+            } else {
+                aporteDiv.classList.add('hidden');
+                retiroDiv.classList.remove('hidden');
+                btn.className = btn.className.replace('bg-indigo-600', 'bg-red-600').replace('shadow-indigo-200', 'shadow-red-200');
+            }
+        }
+
+        async function enviarDatos() {
+            const btn = document.getElementById("btnEnviar");
+            const msg = document.getElementById("mensaje");
+            const tipo = document.getElementById('tipo').value;
+            
+            btn.disabled = true;
+            btn.innerText = "Procesando...";
+            
+            const datos = {
+                tipo: tipo,
+                nombre: tipo === 'aporte' ? document.getElementById('nombre').value : document.getElementById('nombreRetiro').value,
+                monto: tipo === 'aporte' ? 0 : document.getElementById('montoRetiro').value,
+                montoEnvio: tipo === 'aporte' ? document.getElementById('montoEnvio').value : 0,
+                destinatario: tipo === 'retiro' ? document.getElementById('nombreRetiro').value : "",
+                motivo: document.getElementById('motivo').value
+            };
+
+            try {
+                await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(datos)
+                });
+
+                msg.className = "mt-6 text-center text-sm font-bold p-4 rounded-2xl block bg-green-50 text-green-700 border border-green-100";
+                
+                if (tipo === 'aporte') {
+                    msg.innerText = "✅ ¡Aporte registrado en el sistema!";
+                } else {
+                    msg.innerText = "⏳ Se ha registrado tu petición. En breve se revisará y se realizará el envío.";
+                }
+
+                document.getElementById("registroForm").reset();
+                cambiarInterfaz();
+            } catch (error) {
+                msg.className = "mt-6 text-center text-sm font-bold p-4 rounded-2xl block bg-red-50 text-red-700 border border-red-100";
+                msg.innerText = "❌ Hubo un error. Intenta de nuevo.";
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Guardar Registro";
+            }
+        }
+    </script>
+</body>
+</html>
